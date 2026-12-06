@@ -13,21 +13,44 @@ function pageScale() {
   return { zoom: zoom, rectPerCss: rectPerCss, rectPerWindow: rectPerCss / zoom };
 }
 
-/* Greedy navigation (template code in main.min.js) moves links that do not fit
-   into the menu button all at once, but moves them back only one per resize
-   event, so after rotating a phone or zooming the browser the pill could stay
-   half empty. Re-run it until it settles, and again once the web fonts have
-   loaded, since they change the width of the links. */
+/* The template's greedy navigation (main.min.js) moved the links that did not
+   fit into a menu button. The nav pill now keeps every section and scrolls
+   sideways instead (see the Nav module below), and the button is gone from
+   _includes/masthead.html; its resize handler calls updateNav by name, so make
+   that a no-op. */
+window.updateNav = function () {};
+
+/* Author lists: each name in a span.au that never breaks (no "Mike / Zheng
+   Shou" across two lines). The names are separated by ", " and none holds a
+   comma, so splitting the markup there never cuts into a tag.
+   Titles, summaries and news: each hyphenated word ("Vision-Language-Action",
+   "robot-use") in a span.nobr, so a line never ends on a hyphen. */
 (function () {
-  if (typeof window.updateNav !== 'function') return;
+  Array.prototype.forEach.call(document.querySelectorAll('.authors'), function (el) {
+    el.innerHTML = el.innerHTML.trim().split(/,\s+/).map(function (name) {
+      return '<span class="au">' + name + '</span>';
+    }).join(', ');
+  });
 
-  function settle() {
-    for (var i = 0; i < 12; i++) window.updateNav();
-  }
-
-  window.addEventListener('resize', settle);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
-  settle();
+  var HYPHENATED = /[^\s\-]*-[^\s]*/g;
+  Array.prototype.forEach.call(document.querySelectorAll('.pub-list li > strong, .pub-title, .pub-summary, .news-card li'), function (el) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], n;
+    while ((n = walker.nextNode())) if (n.nodeValue.indexOf('-') >= 0) nodes.push(n);
+    nodes.forEach(function (node) {
+      var text = node.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      HYPHENATED.lastIndex = 0;
+      while ((m = HYPHENATED.exec(text))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        var span = document.createElement('span');
+        span.className = 'nobr';
+        span.textContent = m[0];
+        frag.appendChild(span);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  });
 })();
 
 /* Videos with class "lazy-video" use preload="none", so nothing is downloaded
@@ -62,7 +85,9 @@ function pageScale() {
 })();
 
 /* News: consecutive items from the same month share one date label, and only
-   the newest `data-show` items are listed until "Show all news" is clicked. */
+   the newest `data-show` items are listed until "Show all news" is clicked
+   (`data-show-narrow` on screens narrower than 925px, where the list does not
+   scroll inside the card and would run long). */
 (function () {
   var card = document.querySelector('.news-card');
   var list = card && card.querySelector('ul');
@@ -76,21 +101,32 @@ function pageScale() {
     prev = text;
   }
 
-  var show = parseInt(card.getAttribute('data-show'), 10);
-  if (!(show > 0) || items.length <= show) return;
-
-  for (i = show; i < items.length; i++) items[i].classList.add('news-extra');
-
+  var narrow = window.matchMedia('(max-width: 924px)');
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'news-more';
-  btn.textContent = 'Show all news ↓';
   btn.addEventListener('click', function () {
     var open = card.classList.toggle('news-open');
     btn.textContent = open ? 'Show less ↑' : 'Show all news ↓';
     list.dispatchEvent(new Event('scroll'));
   });
-  list.parentNode.insertBefore(btn, list.nextSibling);
+
+  function limit() {
+    var show = parseInt(card.getAttribute(narrow.matches && card.hasAttribute('data-show-narrow') ? 'data-show-narrow' : 'data-show'), 10);
+    if (!(show > 0)) show = items.length;
+    for (var i = 0; i < items.length; i++) items[i].classList.toggle('news-extra', i >= show);
+    if (items.length > show) {
+      if (!btn.parentNode) list.parentNode.insertBefore(btn, list.nextSibling);
+      btn.textContent = card.classList.contains('news-open') ? 'Show less ↑' : 'Show all news ↓';
+    } else if (btn.parentNode) {
+      btn.parentNode.removeChild(btn);
+    }
+    list.dispatchEvent(new Event('scroll'));
+  }
+
+  if (narrow.addEventListener) narrow.addEventListener('change', limit);
+  else if (narrow.addListener) narrow.addListener(limit);
+  limit();
 })();
 
 /* News list: on wide screens it scrolls inside the card (see _redesign.scss);
@@ -156,6 +192,36 @@ function pageScale() {
       });
       if (s.item) s.item.style.setProperty('--fill', i < current ? 1 : i === current ? part.toFixed(3) : 0);
     });
+    reveal(current);
+  }
+
+  /* The nav pill on narrow screens scrolls sideways when the sections are wider
+     than it: bring the current one to the middle when it changes, and fade the
+     edges that have more beyond them. */
+  var pill = document.querySelector('#site-nav .visible-links'), revealed = -1;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function edges() {
+    if (!pill) return;
+    var more = pill.scrollWidth - pill.clientWidth;
+    pill.classList.toggle('fade-l', more > 1 && pill.scrollLeft > 1);
+    pill.classList.toggle('fade-r', more > 1 && pill.scrollLeft < more - 1);
+  }
+
+  function reveal(i) {
+    if (!pill || i === revealed || pill.scrollWidth <= pill.clientWidth) return;
+    var a = sections[i].links.filter(function (l) { return pill.contains(l); })[0];
+    if (!a) return;
+    revealed = i;
+    var box = pill.getBoundingClientRect(), r = a.getBoundingClientRect();
+    var left = pill.scrollLeft + (r.left - box.left) - (box.width - r.width) / 2;
+    pill.scrollTo({ left: Math.max(0, left), behavior: still.matches || !box.width ? 'auto' : 'smooth' });
+  }
+
+  if (pill) {
+    pill.addEventListener('scroll', edges, { passive: true });
+    window.addEventListener('resize', function () { revealed = -1; edges(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { revealed = -1; update(); edges(); });
   }
 
   window.addEventListener('scroll', function () {
@@ -163,6 +229,7 @@ function pageScale() {
   }, { passive: true });
   window.addEventListener('resize', update);
   update();
+  edges();
 })();
 
 /* GitHub star counts: a link with data-gh-stars="owner/repo" gets "★ 1.2k"
@@ -727,7 +794,7 @@ function pageScale() {
     // --shift moves it, --arrow points its arrow back at the link. It is measured
     // while fixed and hidden first, since even a moment past the edge widens the
     // page on a phone (and the window then reads wider too).
-    var holder = link.closest('.mail-anchor, li, .author__urls_sm');
+    var holder = link.closest('.mail-anchor, li');
     var scale = pageScale(), width = document.documentElement.clientWidth;
     card.style.cssText = 'position: fixed; left: 0; top: 0; visibility: hidden; animation: none';
     holder.appendChild(card);

@@ -19,9 +19,9 @@ redirect_from:
 
 # 👨🏻‍🎓 Biography
 
-I am currently a Second-year Ph.D. student at the [Show Lab](https://sites.google.com/view/showlab/home), **<span style="color: #E67C46; white-space: nowrap;"><img class="inline-logo" src="images/logo-nus.png" alt="">National University of Singapore</span>**, advised by [Prof. Mike Zheng Shou](https://scholar.google.com/citations?user=h1-3lSoAAAAJ&hl=zh-CN).
+I am currently a second-year Ph.D. student at the [Show Lab](https://sites.google.com/view/showlab/home), **<span style="color: #E67C46;"><span class="nobr"><img class="inline-logo" src="images/logo-nus.png" alt="">National</span> University of Singapore</span>**, advised by [Prof.&nbsp;Mike Zheng Shou](https://scholar.google.com/citations?user=h1-3lSoAAAAJ&hl=zh-CN).
 
-I obtained my Master of Science degree from the [AAIS](http://www.aais.pku.edu.cn/) at **<span style="color: #A62B24; white-space: nowrap;"><img class="inline-logo" src="images/logo-pku.png" alt="">Peking University</span>**, advised by [Prof. Yuxin Peng](http://39.108.48.32/mipl/pengyuxin/). 
+I obtained my Master of Science degree from the [AAIS](http://www.aais.pku.edu.cn/) at **<span style="color: #A62B24;"><span class="nobr"><img class="inline-logo" src="images/logo-pku.png" alt="">Peking</span> University</span>**, advised by [Prof.&nbsp;Yuxin Peng](http://39.108.48.32/mipl/pengyuxin/). 
 
 Previously, I have interned at **TikTok** and **Kuaishou**.
 
@@ -34,7 +34,7 @@ I’m open to collaborations and discussions. Feel free to drop me an {% include
 
 # 🔥 News
 
-<div class="news-card" data-show="10" markdown="1">
+<div class="news-card" data-show="10" data-show-narrow="4" markdown="1">
 
 - `Nov. 2026` 🦾 We released **RUIBench** [[Website](https://showlab.github.io/RUIBench/), [Code](https://github.com/showlab/RUIBench)], a benchmark on what makes a good robot-use interface.
 - `Oct. 2026` 🎤 Thanks to **Lorong AI** for inviting me to give [a talk](https://luma.com/peyttz0v) on **<span class="show-S">S</span><span class="show-h">h</span><span class="show-o">o</span><span class="show-w">w</span>-Harness** on behalf of [Prof.&nbsp;Mike](https://scholar.google.com/citations?user=h1-3lSoAAAAJ&hl=zh-CN).
@@ -126,7 +126,7 @@ I’m open to collaborations and discussions. Feel free to drop me an {% include
   <img class="edu-logo" src="images/logo-nus.png" alt="National University of Singapore" loading="lazy">
   <div class="edu-body">
     <div class="row"><span class="t">National University of Singapore</span><span class="d">2025.08 – Present</span></div>
-    <div class="s">Ph.D., School of Computer (SoC)</div>
+    <div class="s">Ph.D., School of Computing (SoC)</div>
   </div>
 </div>
 

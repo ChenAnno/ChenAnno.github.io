@@ -14,7 +14,7 @@
   /* The blues were a grayer Morandi haze blue (#4d6e8a); brightened because
      they did not stand out. Keep text blues at 4.5:1 or more on --bg. */
   --accent:   #3071b5;   /* clear blue: dates, subtitles, selected states */
-  --heading:  #224b77;   /* one step darker: section titles, News border */
+  --heading:  #224b77;   /* one step darker: section titles */
   --high:     #c4876e;   /* terracotta: venues, co-first stars */
   --link:     #3374b3;
   --rule:     #c9d3dd;
@@ -24,6 +24,7 @@
   --fg:       #232a31;
   --card:     #ffffff;
   --card-b:   #dbe3eb;   /* every rounded box shares this border */
+  --selected: #e7eff9;   /* pale blue ground of a selected item: current section, chosen tab or topic */
 
   /* Show Lab logo colors, for the "Show" in Show-Harness */
   --sl-blue:   #669ED3;
@@ -152,10 +153,14 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   }
 }
 
-/* ---------- Floating pill navigation ----------
-   An opaque white pill. The masthead around it is transparent and
-   click-through; only the pill
-   (.visible-links), the overflow button and its dropdown take the pointer. */
+/* ---------- Floating pill navigation (narrow screens) ----------
+   An opaque white pill with all five sections. The masthead around it is
+   transparent and click-through; only the pill takes the pointer. On a phone
+   the sections are wider than the screen (about 450px): the list scrolls
+   sideways inside the pill, site.js keeps the current section in view and
+   fades the edge that has more beyond it. (It used to be the template's greedy
+   nav, which moved Publications, Education and Service into a menu button,
+   where the current section never showed.) */
 .masthead {
   padding-top: 12px;
   background: transparent;
@@ -190,15 +195,54 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
 .greedy-nav {
   min-width: 0;
   background: transparent;
+}
 
+.nav-pill {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--card-b);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 8px 30px var(--glass-cast);
+  pointer-events: auto;
+}
+
+.greedy-nav {
   .visible-links {
-    margin: 0 auto;
+    display: flex;
+    margin: 0;
     padding: 5px 7px;
-    border: 1px solid var(--card-b);
-    border-radius: 999px;
-    background: var(--card);
-    box-shadow: 0 8px 30px var(--glass-cast);
-    pointer-events: auto;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+
+    /* no scrollbar under the pill (the faded edge says there is more). Not
+       scrollbar-width: see the News list. */
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &.fade-r {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    }
+
+    &.fade-l {
+      -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+    }
+
+    &.fade-l.fade-r {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    }
+
+    li {
+      display: block;
+      flex: none;
+    }
 
     li:first-child a,
     li:last-child a {
@@ -207,7 +251,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
 
     a {
       margin: 0;
-      padding: 6px 14px;
+      padding: 6px 13px;
       border-radius: 999px;
       color: var(--fg);
       font-size: var(--fs-sm);
@@ -220,81 +264,20 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
         display: none;
       }
 
-      /* The section currently in view (set by site.js while scrolling). Blue
-         like a selected tab: orange only ever means the pointer is on it, so
-         a clicked item does not look stuck in its hover state. Listed before
-         the hover rule so hovering the current item still turns it orange. */
+      /* The section currently in view (set by site.js while scrolling): blue
+         on a pale blue ground, like the current section in the wide outline.
+         Orange only ever means the pointer is on it, so a tapped item does not
+         look stuck in its hover state. Listed before the hover rule so hovering
+         the current item still turns it orange. */
       &.is-current {
         color: var(--accent);
+        background: var(--selected);
       }
 
       @include hover-focus {
         color: var(--hover);
         background: var(--hover-tint);
         box-shadow: none;
-      }
-    }
-  }
-
-  /* Once links overflow into the dropdown, the button sits at the right edge;
-     pull the pill left so the two never overlap. */
-  button:not(.hidden) ~ .visible-links {
-    margin-left: 0;
-  }
-
-  button {
-    width: 50px;
-    padding: 0;
-    border: 1px solid var(--card-b);
-    border-radius: 999px;
-    background: var(--card);
-    box-shadow: 0 8px 30px var(--glass-cast);
-    color: var(--fg);
-    pointer-events: auto;
-  }
-
-  .navicon,
-  .navicon::before,
-  .navicon::after {
-    background: var(--fg);
-  }
-
-  button.close .navicon {
-    background: transparent;
-  }
-
-  .hidden-links {
-    margin-top: 10px;
-    padding: 6px;
-    border-color: var(--card-b);
-    border-radius: 14px;
-    box-shadow: 0 8px 30px var(--glass-cast);
-    pointer-events: auto;
-
-    li {
-      border-bottom: 0;
-    }
-
-    a {
-      padding: 8px 16px;
-      border-radius: 10px;
-      color: var(--fg);
-      font-size: var(--fs-sm);
-      font-weight: 700;
-
-      /* cancel the template's hover colors, which would stick after a tap */
-      &:hover {
-        color: var(--fg);
-        background: none;
-      }
-
-      &.is-current {
-        color: var(--accent);
-      }
-
-      @include hover-focus {
-        color: var(--hover);
-        background: var(--hover-tint);
       }
     }
   }
@@ -336,28 +319,160 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   display: none;
 }
 
-/* the compact icon row shown next to the name on narrow screens. A flex row, so
-   the spaces between the links take no room: with four icons, the name next to
-   it still fits on two lines on a 360px phone (on one line from about 430px). */
-.author__urls_sm {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0;   // the right edge lines up with the menu button and the text above
-  font-size: 20px;
-  white-space: nowrap;
+/* Narrow screens: the photo on the left, and beside it the name (on one line),
+   the Chinese name and the links, each an icon and its name as in the wide
+   sidebar, two to a row (the user asked for this layout, a bigger photo and
+   named links). The three lines are centered on the name, like the wide
+   sidebar. The photo sits at the left edge of the text below and the lines are
+   centered in the rest of the width, so the two do not huddle in the middle;
+   on wider screens the pair is at most 440px wide, centered. The links are
+   13px: at 15px two of them side by side do not fit beside the photo on a
+   390px phone. (The template had photo, name and an icon-only row side by
+   side: the name broke over two lines and the Chinese name sat off center.) */
+@media (max-width: 924px) {
+  .profile_box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+    max-width: 440px;
+    margin: 0 auto;
+    text-align: center;
+  }
 
-  a {
+  .author__avatar {
+    display: block;
+    grid-row: 1 / 3;
+    width: auto;
+
+    img {
+      display: block;
+      width: 120px;
+      height: 120px;
+      min-width: 0;
+      max-width: none;
+      padding: 4px;
+      border: 1px solid var(--card-b);
+      background: var(--card);
+      box-shadow: 0 8px 24px var(--glass-cast);
+      object-fit: cover;
+    }
+  }
+
+  .author__content {
+    display: block;
+    grid-column: 2;
+    align-self: end;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .sidebar .author__name {
+    font-size: var(--fs-xl);
+    white-space: nowrap;
+  }
+
+  .sidebar .author__bio {
+    margin-top: 2px;
+    font-size: var(--fs-md);
+    line-height: 1.3;
+  }
+
+  .author__urls-wrapper {
+    display: block;
+    grid-column: 2;
+    align-self: start;
+    margin: 10px 0 0;
+    cursor: auto;   /* the template's, for its dropdown button */
+  }
+
+  /* the template's dropdown list, laid out as two columns of links. Its
+     script (stickySideBar in main.min.js) hides the list with an inline
+     display: none at these widths, hence the !important. */
+  .author__urls {
+    display: grid !important;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 4px 14px;
+    position: static;
+    z-index: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+
+    li {
+      margin: 0;
+      font-size: var(--fs-xs);
+      line-height: 1.5;
+    }
+
+    li.author__location {
+      display: none;
+    }
+
+    li > a {
+      display: inline;
+      margin: 0;
+      padding: 0;
+      color: var(--subtle);
+      font-size: var(--fs-xs);
+      transition: color .18s ease;
+
+      /* the template's hover underline would stick after a tap */
+      &:hover {
+        text-decoration: none;
+      }
+
+      @include hover-focus {
+        color: var(--hover);
+      }
+    }
+
+  }
+
+  /* one color for the icons (the template gives GitHub its brand black) */
+  .sidebar .author__urls li i {
+    margin-right: 2px;
     color: var(--accent);
   }
 
+  /* small phones: the name still on one line, the links still beside it */
   @media (max-width: 370px) {
-    gap: 6px;
-    font-size: 18px;
+    .profile_box {
+      column-gap: 14px;
+    }
+
+    .author__avatar img {
+      width: 96px;
+      height: 96px;
+    }
+
+    .sidebar .author__name {
+      font-size: var(--fs-lg);
+    }
   }
 
-  @include breakpoint($large) {
-    display: none;   // the template hides it there; this rule comes later
+  @media (max-width: 340px) {
+    .profile_box {
+      column-gap: 12px;
+    }
+
+    .author__avatar img {
+      width: 72px;
+      height: 72px;
+    }
+
+    .author__urls {
+      column-gap: 8px;
+    }
   }
 }
 
@@ -548,7 +663,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
       }
 
       &.is-current {
-        background: #e7eff9;
+        background: var(--selected);
         color: var(--accent);
         font-weight: 700;
 
@@ -692,6 +807,31 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
 .show-o { color: var(--sl-red); }
 .show-w { color: var(--sl-orange); }
 
+/* No line ending in a lone word: browsers that know text-wrap: pretty (Chrome,
+   Safari 26) rebalance the last lines of a paragraph. */
+.page__content p,
+.page__content li,
+.edu-card .s,
+.edu-card .t {
+  text-wrap: pretty;
+}
+
+/* The Biography paragraphs (the only plain paragraphs of the page). Wide gaps
+   at the right ends of their lines looked bad (the user): from 701px they are
+   justified, the lines long enough that the spaces hardly stretch. On phones
+   justifying opened wide gaps between words, so there they stay left-aligned.
+   They wrap plainly, without pretty, which shortens earlier lines to lengthen
+   the last: that left exactly such gaps, or stretched spaces once justified.
+   School and professor names wrap like other words (only the logo stays with
+   the first word, "Prof." with the first name). */
+.page__content > p {
+  text-wrap: wrap;
+
+  @media (min-width: 701px) {
+    text-align: justify;
+  }
+}
+
 /* ---------- Cards ---------- */
 .news-card,
 .pub-card,
@@ -720,12 +860,12 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
    left and turns orange under the pointer. On wide screens the list is
    capped at about five rows and scrolls inside the card (site.js fades the
    bottom edge while more is below), so Selected Publications stays on the
-   first screen. */
+   first screen. Narrower screens list the newest `data-show-narrow` items and
+   keep the rest behind "Show all news". The card has the same thin border as
+   every other card (it had a 2px dark blue one). */
 .news-card {
   margin: 0 0 12px;   /* like the other cards, so every gap before a section title is equal */
   padding: 14px 24px;
-  border: 2px solid var(--heading);
-  border-radius: 18px;
 
   ul {
     margin: 0;
@@ -905,7 +1045,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   font-weight: 700;
   letter-spacing: normal;
   text-transform: none;
-  text-wrap: pretty;
+  text-wrap: balance;   /* two lines of about equal length, like the titles in the list */
   transition: color .2s ease;
 }
 
@@ -949,6 +1089,13 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     color: var(--high);
     font-weight: 700;
   }
+}
+
+/* one author's name, or a hyphenated word in a title or news item (site.js
+   wraps them), never broken over two lines */
+.au,
+.nobr {
+  white-space: nowrap;
 }
 
 /* Accepted venues: upright terracotta. Preprints: plain italic. */
@@ -1017,8 +1164,13 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   font-variant-numeric: tabular-nums;
 }
 
-/* All Publications: tabs (First & Co-first / All) on the left and
-   topic chips on the right, built by site.js from the markup below them. */
+/* All Publications: the group tabs (First & Co-first / All) on the left and the
+   topics (All / Agent / Robotics / Multimedia) on the right, built by site.js
+   from the markup below them. Both are the same kind of control (the user found
+   a solid blue tab pill next to outlined chips mismatched): a white pill
+   holding its options, the chosen one blue on pale blue, like the current
+   section in the outline and the nav. On narrow screens each takes a full row,
+   its options sharing the width. */
 .pub-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1028,70 +1180,43 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   margin: 0 0 14px;
 }
 
-.pub-tablist {
+.pub-tablist,
+.pub-filter {
   display: inline-flex;
-  flex-wrap: wrap;
   gap: 2px;
-  padding: 4px;
+  padding: 3px;
   border: 1px solid var(--card-b);
-  /* a pill on one row; if a very narrow screen wraps it, a rounded box */
-  border-radius: 22px;
+  border-radius: 999px;
   background: var(--card);
   box-shadow: var(--card-rest);
 }
 
-.pub-tab {
-  padding: 6px 16px;
+.pub-tab,
+.pub-chip {
+  padding: 5px 15px;
   border: 0;
   border-radius: 999px;
   background: none;
   color: var(--subtle);
   font-family: inherit;
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
   transition: background .2s ease, color .2s ease;
 
   @include hover-focus {
     color: var(--hover);
+    background: var(--hover-tint);
   }
 
-  /* after the hover rule so the selected tab keeps its white text */
-  &[aria-selected="true"] {
-    background: var(--accent);
-    color: #fff;
-  }
-}
-
-/* topic chips: outlined, lighter than the tabs; the chosen one is tinted */
-.pub-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pub-chip {
-  padding: 5px 12px;
-  border: 1px solid var(--card-b);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--subtle);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  cursor: pointer;
-  transition: color .2s ease, border-color .2s ease, background .2s ease;
-
-  @include hover-focus {
-    border-color: var(--hover);
-    color: var(--hover);
-  }
-
+  /* after the hover rule: the chosen option stays blue under the pointer */
+  &[aria-selected="true"],
   &[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: #e7eff9;
+    background: var(--selected);
     color: var(--accent);
+    font-weight: 700;
   }
 }
 
@@ -1130,6 +1255,31 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     font-size: var(--fs-md);
     line-height: 1.55;
     animation: pub-in .35s ease both;
+
+    /* title and authors as blocks of their own (the <br>s between them
+       hidden), so text-wrap: pretty can keep a lone word or name off their
+       last lines; it only looks at the end of a block */
+    > strong,
+    > .authors {
+      display: block;
+      text-wrap: pretty;
+    }
+
+    /* a title that wraps does so in two lines of about equal length: with
+       its hyphenated words unbreakable, pretty still left "Models" alone */
+    > strong {
+      text-wrap: balance;
+    }
+
+    /* the same line pitch as the 17px lines around it (26px), as when the
+       authors were inline */
+    > .authors {
+      line-height: 1.75;
+    }
+
+    > br {
+      display: none;
+    }
 
     /* the timeline */
     &::before {
@@ -1366,8 +1516,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
    small card under the link, with a copy button (site.js). The card hangs from
    the link's list item, the icon row or the .mail-anchor around a link in text. */
 .mail-anchor,
-.author__urls li,
-.author__urls_sm {
+.author__urls li {
   position: relative;
 }
 
@@ -1455,7 +1604,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
 
   &.is-done {
     border-color: var(--accent);
-    background: #e7eff9;
+    background: var(--selected);
     color: var(--accent);
   }
 }
@@ -1675,14 +1824,14 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     padding: 12px 16px;
   }
 
-  /* the date gets its own line instead of a hanging column */
+  /* no room for the date column: the date leads the item's first line, and
+     items of the same month just start with their emoji */
   .news-card li {
-    padding-left: 0;
+    padding: 5px 0;
 
     > code:first-child {
-      display: block;
       position: static;
-      line-height: 1.5;
+      margin-right: 4px;
     }
   }
 
@@ -1730,15 +1879,32 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     text-align: left;
   }
 
-  .pub-tab {
-    padding: 6px 12px;
-    font-size: 14px;
+  /* each control a full row, its options sharing the width; the four topics
+     fit on one row of a 360px phone */
+  .pub-tablist,
+  .pub-filter {
+    display: flex;
+    width: 100%;
   }
 
-  /* four topic chips fit on one row of a 360px phone */
+  .pub-tab,
   .pub-chip {
-    padding: 4px 10px;
-    font-size: 13px;
+    flex: 1 1 auto;
+    padding: 5px 8px;
+    font-size: var(--fs-xs);
+  }
+
+  .pub-tab {
+    flex-basis: 0;   /* the two groups take half each */
+  }
+
+  /* 320px phones: still one row of four topics */
+  @media (max-width: 370px) {
+    .pub-tab,
+    .pub-chip {
+      padding-left: 4px;
+      padding-right: 4px;
+    }
   }
 
   .edu-card {
@@ -1750,6 +1916,12 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   .edu-logo {
     width: 52px;
     height: 52px;
+  }
+
+  /* the honors use the card's full width, under the logo too, so their
+     titles wrap less */
+  .page__content .edu-honors {
+    margin-left: -64px;
   }
 
   .info-card {
