@@ -1017,7 +1017,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   font-variant-numeric: tabular-nums;
 }
 
-/* All Publications: tabs (First & Co-first / Collaborations / All) on the left and
+/* All Publications: tabs (First & Co-first / All) on the left and
    topic chips on the right, built by site.js from the markup below them. */
 .pub-toolbar {
   display: flex;

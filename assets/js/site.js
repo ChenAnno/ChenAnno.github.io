@@ -225,7 +225,8 @@ function pageScale() {
    carries its group, data-group="first" | "collab", and its topics,
    data-topics="agent robotics" (kramdown `- {: data-group="…" data-topics="…"}`).
    The tabs choose a group (or All), the chips a topic, and only matching papers
-   are shown. The shown papers are then regrouped on a year timeline: a paper's
+   are shown. There is no Collaborations tab (the user took it out): those papers
+   show under All. The shown papers are then regrouped on a year timeline: a paper's
    year is its data-year, or else the last year in its venue ("ICML 2026").
    Without this script the whole list simply shows. */
 (function () {
@@ -235,7 +236,6 @@ function pageScale() {
 
   var GROUPS = [
     ['first', 'First & Co-first'],
-    ['collab', 'Collaborations'],
     ['all', 'All'],
   ];
   var TOPICS = [
