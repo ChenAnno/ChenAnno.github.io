@@ -55,19 +55,6 @@ I’m open to collaborations and discussions. Feel free to drop me an {% include
 
 <div class="pub-card">
   <div class="pub-thumb">
-    <video class="lazy-video" src="images/ruibench.mp4" poster="images/ruibench-poster.jpg" preload="none" muted loop playsinline controls></video>
-  </div>
-  <div class="pub-info">
-    <h3 class="pub-title">RUIBench: What Makes a Good Robot-Use Interface?</h3>
-    <p class="authors"><u><b>Yanzhe Chen</b></u><sup>*</sup>, Zhijun Cao<sup>*</sup>, Zechen Bai<sup>*</sup>, Wenzheng Zeng<sup>*</sup>, Kevin Yuchen Ma, Yiqi Lin, Guoqiang Liang, Xiaokang Liu, Ke Sun, Kevin Qinghong Lin, Mike Zheng Shou</p>
-    <p class="venue preprint">arXiv 2026</p>
-    <p class="pub-summary"><b>RUIBench</b> benchmarks <mark>13 robot-use interfaces</mark>: changing only the interface lifts an agent's success from <mark>45% to 81%</mark>.</p>
-    <p class="pub-links"><a href="https://showlab.github.io/RUIBench/">Website</a> <a href="https://arxiv.org/abs/2611.31115">Paper</a> <a href="https://github.com/showlab/RUIBench" data-gh-stars="showlab/RUIBench">Code</a> <a href="https://huggingface.co/showlab/RUIBench-Qwen">Models</a> <a href="https://huggingface.co/datasets/showlab/RUIBench-Rollouts">Dataset</a></p>
-  </div>
-</div>
-
-<div class="pub-card">
-  <div class="pub-thumb">
     <video class="lazy-video" src="images/show-harness.mp4" poster="images/show-harness-poster.jpg" preload="none" muted loop playsinline controls></video>
   </div>
   <div class="pub-info">
@@ -118,6 +105,7 @@ I’m open to collaborations and discussions. Feel free to drop me an {% include
 - {: data-group="collab"} **Direction-Aware Token Credit Assignment with Reward-Model Gradients** <br> <span class="authors">Yikuan Hu, Jifeng Zhu, Minle Su, Jiaqin Yue, Gujie Shao, <u><b>Yanzhe Chen</b></u>, Haoxuan Jia, Haoran Xu, Wangzhou Dai</span> <br> <span class="venue preprint">arXiv 2026</span> [Paper](https://arxiv.org/abs/2610.32772)
 - {: data-group="collab" data-topics="robotics"} **Robotic Reward Models in the Foundation-Model Era** <br> <span class="authors">Guoqiang Liang, Yiqi Lin, Shangchen Zhou, Wenzheng Zeng, <u><b>Yanzhe Chen</b></u>, Zechen Bai, Mike Zheng Shou</span> <br> <span class="venue preprint">arXiv 2026</span> [Paper](https://arxiv.org/abs/2611.20741)
 - {: data-group="collab" data-topics="agent robotics"} **ForceHarness: Turning Force into Action and Physics for Frozen Frontier Models** <br> <span class="authors">Ke Sun, Kevin Yuchen Ma, Yike Zhang, <u><b>Yanzhe Chen</b></u>, Mike Zheng Shou</span> <br> <span class="venue preprint">arXiv 2026</span> [Paper](https://arxiv.org/abs/2611.21099)
+- {: data-group="collab" data-topics="multimedia"} **REACT: Response-based Expert Assembly from Contextual Trajectories** <br> <span class="authors">Hesen Yang, Yuxue Liu, <u><b>Yanzhe Chen</b></u>, Weibo Zhao, Junwei Su, Dan Hu, Shenggan Cheng, Xuanlei Zhao, Wenchao Zhou, Junhua Wang, Lansong Diao, Yang You</span> <br> <span class="venue preprint">arXiv 2026</span> [Paper](https://arxiv.org/abs/2611.30366)
 - {: data-group="collab" data-topics="agent robotics"} **RoboAgentLab: A Taxonomy and Open Research Platform for Agentic Robotics Across Acting, Building, and Evolving** <br> <span class="authors">Jingxiang Guo<sup>*</sup>, Jiaqi Bai<sup>*</sup>, Weize Li<sup>*</sup>, Yujie Zang<sup>*</sup>, …, <u><b>Yanzhe Chen</b></u>, …, Jianfei Yang, Shuicheng Yan</span> <br> <span class="venue preprint">arXiv 2026</span> [Paper](https://arxiv.org/abs/2611.39431)
 - {: data-group="first" data-topics="multimedia"} **MAI: A Multi-turn Aggregation-Iteration Model for Composed Image Retrieval** <br> <span class="authors"><u><b>Yanzhe Chen</b></u>, Zhiwen Yang, Jinglin Xu, Yuxin Peng</span> <br> <span class="venue">ICLR 2025</span> [Paper](https://openreview.net/pdf?id=gXyWbl71n1)
 - {: data-group="first" data-topics="multimedia"} **UniCode²: Cascaded Large-scale Codebooks for Unified Multimodal Understanding and Generation** <br> <span class="authors"><u><b>Yanzhe Chen</b></u>, Huasong Zhong, Yan Li, Zhenheng Yang</span> <br> <span class="venue preprint">Technical Report 2025</span> [Paper](https://arxiv.org/abs/2506.20214)
