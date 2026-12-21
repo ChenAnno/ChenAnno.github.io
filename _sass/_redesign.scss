@@ -1164,9 +1164,9 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   font-variant-numeric: tabular-nums;
 }
 
-/* All Publications: the group tabs (First & Co-first / All) on the left and the
-   topics (All / Agent / Robotics / Multimedia) on the right, built by site.js
-   from the markup below them. Both are the same kind of control (the user found
+/* All Publications: the group tabs (First, Co-first & Corresponding / All) on
+   the left and the topics (All / Agent / Robotics / Multimedia) on the right,
+   built by site.js from the markup below them. Both are the same kind of control (the user found
    a solid blue tab pill next to outlined chips mismatched): a white pill
    holding its options, the chosen one blue on pale blue, like the current
    section in the outline and the nav. On narrow screens each takes a full row,
@@ -1892,10 +1892,6 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     flex: 1 1 auto;
     padding: 5px 8px;
     font-size: var(--fs-xs);
-  }
-
-  .pub-tab {
-    flex-basis: 0;   /* the two groups take half each */
   }
 
   /* 320px phones: still one row of four topics */

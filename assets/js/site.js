@@ -289,10 +289,10 @@ window.updateNav = function () {};
 })();
 
 /* All Publications: one list, sorted once for everyone (see CLAUDE.md). Each item
-   carries its group, data-group="first" | "collab", and its topics,
+   carries its group, data-group="first" | "corresponding" | "collab", and its topics,
    data-topics="agent robotics" (kramdown `- {: data-group="…" data-topics="…"}`).
-   The tabs choose a group (or All), the chips a topic, and only matching papers
-   are shown. There is no Collaborations tab (the user took it out): those papers
+   The first tab shows the papers the user leads, as first, co-first or
+   corresponding author, and the second all; the chips choose a topic. There is no Collaborations tab (the user took it out): those papers
    show under All. The shown papers are then regrouped on a year timeline: a paper's
    year is its data-year, or else the last year in its venue ("ICML 2026").
    Without this script the whole list simply shows. */
@@ -302,9 +302,10 @@ window.updateNav = function () {};
   if (!list) return;
 
   var GROUPS = [
-    ['first', 'First & Co-first'],
+    ['lead', 'First, Co-first & Corresponding'],
     ['all', 'All'],
   ];
+  var LEAD = ['first', 'corresponding'];   // the data-group values under the first tab
   var TOPICS = [
     ['agent', '🤖 Agent'],
     ['robotics', '🦾 Robotics'],
@@ -389,7 +390,7 @@ window.updateNav = function () {};
 
     var shown = items.filter(function (li) {
       var topics = (li.getAttribute('data-topics') || '').split(/\s+/);
-      return (group === 'all' || li.getAttribute('data-group') === group) &&
+      return (group === 'all' || LEAD.indexOf(li.getAttribute('data-group')) >= 0) &&
              (topic === 'all' || topics.indexOf(topic) >= 0);
     });
     items.forEach(function (li) { li.hidden = shown.indexOf(li) < 0; });
