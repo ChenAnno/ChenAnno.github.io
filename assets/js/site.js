@@ -20,11 +20,13 @@ function pageScale() {
    that a no-op. */
 window.updateNav = function () {};
 
-/* Author lists: each name in a span.au that never breaks (no "Mike / Zheng
-   Shou" across two lines). The names are separated by ", " and none holds a
-   comma, so splitting the markup there never cuts into a tag.
-   Titles, summaries and news: each hyphenated word ("Vision-Language-Action",
-   "robot-use") in a span.nobr, so a line never ends on a hyphen. */
+/* Author lists: each name in a span.au, which the CSS keeps on one line; only
+   the justified text below may end a line inside a name, at a cost. The names
+   are separated by ", " and none holds a comma, so splitting the markup there
+   never cuts into a tag.
+   Titles, summaries, news, the Biography and Service: each hyphenated word
+   ("Vision-Language-Action", "robot-use") in a span.nobr, so a line does not end
+   on a hyphen (in a title it may, below, where that fills the line). */
 (function () {
   Array.prototype.forEach.call(document.querySelectorAll('.authors'), function (el) {
     el.innerHTML = el.innerHTML.trim().split(/,\s+/).map(function (name) {
@@ -33,7 +35,7 @@ window.updateNav = function () {};
   });
 
   var HYPHENATED = /[^\s\-]*-[^\s]*/g;
-  Array.prototype.forEach.call(document.querySelectorAll('.pub-list li > strong, .pub-title, .pub-summary, .news-card li'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.pub-list li > strong, .pub-title, .pub-summary, .news-card li, .bio-card > p, .info-card li'), function (el) {
     var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], n;
     while ((n = walker.nextNode())) if (n.nodeValue.indexOf('-') >= 0) nodes.push(n);
     nodes.forEach(function (node) {
@@ -843,6 +845,550 @@ window.updateNav = function () {};
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') close(true);
   });
+})();
+
+/* Justified text, set the way TeX sets it (Knuth & Plass): the line breaks of
+   a whole block are chosen together, by dynamic programming, so that its lines
+   give as little and as evenly as possible. A browser breaks greedily, one
+   line at a time: left-aligned, that leaves a ragged right edge (on a phone,
+   gaps of 50-90px); justified, a line here and there whose spaces gape, and a
+   last line of one word.
+   A phone's line holds only five to eight spaces, too few to take up the slack
+   alone, and its words are long next to it. So, as in TeX and InDesign:
+   - the letters give a little too: a loose line opens them by up to 0.03em, a
+     tight one closes them and its spaces slightly (so it can take one more
+     word);
+   - a long lowercase word may be hyphenated (hyphenateEn, in hyphen-en-us.js),
+     at a price: only where that clearly evens out the lines, never on two
+     lines running or on the last but one, never a name (capitalized);
+   - an author list may end a line inside a name ("Yiqi / Lin"), at a price:
+     a phone's line holds two or three names, and kept whole they left 60px
+     empty on average, up to 190. Never inside the user's own name, and never
+     so that a surname stands alone on the last line;
+   - a line that would still need its spaces more than 50% wider ends a little
+     short instead (left-aligned), since holes between words look worse;
+   - a title fills its lines in turn, instead of splitting into lines of equal
+     length (text-wrap: balance left a wide title that was 34px too long as two
+     half lines). It is set at its natural spacing, stretched only where a touch
+     of it reaches the edge, or squeezed a little to stay on one line; if need
+     be it breaks after a hyphen of its own ("Vision-Language- / Action");
+   - a tight line next to a loose one costs extra (TeX's fitness classes);
+   - the last line is not a short lone word: "Kuaishou." may stand alone,
+     "Shou." costs about as much as a 40px gap at the end of a line.
+   Some blocks still cannot be set well at some widths (few spaces, long names
+   that may not break): the costs below decide which flaw is the least.
+   How: set the block on one line and measure where every space and possible
+   hyphen falls; choose the breaks; turn every other breakable space into a
+   no-break space (U+00A0) and put a soft hyphen (U+00AD) at a chosen hyphen,
+   so the chosen breaks are the only places left to break; set each line's
+   spacing on spans around its text (span.kp-l), and let the browser justify
+   what is left. If the lines do not come out as planned, the block is put
+   back as it was and keeps the CSS fallback (left-aligned, text-wrap:
+   pretty). Redone when the width changes and when the fonts arrive; blocks
+   hidden until then (older news, papers under another tab or topic) are set
+   as they show. Compound words ("robot-use") are unbreakable outside titles
+   (span.nobr, above). */
+(function () {
+  if (!document.createRange || !window.Map || !window.Set) return;
+
+  var TITLE = '.pub-title, .pub-list li > strong';
+  var SEL = TITLE + ', .bio-card > p, .news-card li, .pub-summary, .authors, .info-card:not(.bio-card) li';
+  // How far a line may give per unit of TeX's adjustment ratio r (r = 1 is
+  // loose, -1 the tightest allowed): spaces stretch by half their width (as in
+  // TeX) and shrink by a quarter; letters open by 0.02em and close by 0.01em.
+  var SPACE_ST = 0.5, SPACE_SH = 0.25, LETTER_ST = 0.02, LETTER_SH = 0.01;
+  // Past r 1 for its spaces and 1.5 for its letters, a line stops stretching
+  // and ends short (a <br> ends it, so the browser does not justify it); GAP
+  // prices the gap at its end, per em squared.
+  var SPACE_MAX = 1, LETTER_MAX = 1.5, GAP = 1.5e5;
+  var CLASH = 1e5;       // a tight line next to a loose one (TeX's adjdemerits)
+  var HYPHEN = 3e4;      // demerits for a hyphenated line,
+  var HYPHENS = 1e6;     // and for two in a row,
+  var LAST_HYPHEN = 1e5; // or for the line before the last
+  var MIN_WORD = 6;      // shortest word to hyphenate
+  var NAME = 3e4;        // a line that ends inside an author's name,
+  var SURNAME = 2e6;     // and leaves its last word alone on the last line
+  var COMPOUND = 1e6;    // a title's line that ends after a hyphen of its own
+  var CUT_SHORT = 2e6;   // and is left short besides ("Multi-" and a gap);
+  var TITLE_MAX = 0.6;   // a title's line stretches this far at most, and only if
+                         // that fills it: bold type shows its spacing more
+  var TITLE_LONE = 1e7;  // a title's last line of one word;
+  var TITLE_GAP = 5e7;   // the gap at a title's line end, per share of the line squared
+  var LONE = 2e5;        // a last line of one word (or one unbreakable name);
+  var SHORT = 6;         // shorter than this many em, it costs up to
+  var SCRAP = 2.5e6;     // this much more ("Shou." alone is worse than "Kuaishou.")
+  var NBSP = '\u00a0', SHY = '\u00ad';
+  var MARK = /[\u0300-\u036f\ufe0e\ufe0f\u200d\udc00-\udfff]/;   // no letter of their own
+  var WORD = /[A-Za-z0-9\u00c0-\u024f'\u2019]/;
+  var done = [];         // what was changed, to put back
+
+  // The block's text nodes in order, and its atomic pieces (images, inline
+  // blocks such as the news date on a phone), skipping what is hidden or
+  // placed outside the lines (the news date on wide screens, the email card).
+  // Null if the block holds a <br> of its own. An author's name (span.au) may
+  // break here, though the CSS keeps it whole until the block is set; the
+  // user's own (<u>) never does.
+  function pieces(el) {
+    var out = [], ok = true;
+    (function walk(node, wraps, name) {
+      for (var k = node.firstChild; k; k = k.nextSibling) {
+        if (k.nodeType === 3) { out.push({ text: k, wraps: wraps, name: name }); continue; }
+        if (k.nodeType !== 1) continue;
+        var cs = getComputedStyle(k);
+        if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') continue;
+        if (k.tagName === 'BR') {
+          if (!k.classList.contains('kp-br')) ok = false;
+          if (k.classList.contains('kp-cut')) out.push({ cut: true });
+          continue;
+        }
+        if (k.tagName === 'IMG' || /^inline-/.test(cs.display)) { out.push({ atom: k }); continue; }
+        if (k.tagName === 'U') walk(k, false, false);
+        else if (name || k.classList.contains('au')) walk(k, true, true);
+        else walk(k, wrapMode(cs), false);
+      }
+    })(el, wrapMode(getComputedStyle(el)), false);
+    return ok ? out : null;
+  }
+  function wrapMode(cs) {
+    return (cs.textWrapMode || (/^(nowrap|pre)$/.test(cs.whiteSpace) ? 'nowrap' : 'wrap')) !== 'nowrap';
+  }
+
+  // The block as content and breaks. A space is a run of collapsible white
+  // space (breakable unless under white-space: nowrap) or one U+00A0; a soft
+  // hyphen counts as a breakable space of no width. Each records the content
+  // just before and after it ([text node, index] or [element]) and the letters
+  // before it (letter-spacing falls on each). With measure, also the points
+  // inside words where a line may end: hys, each with the index of the next
+  // space: where a hyphen may go, and in titles after a hyphen that is there
+  // (own: "Vision-Language-|Action").
+  function collect(el, measure) {
+    var list = pieces(el);
+    if (!list) return null;
+    var hyphenate = measure && typeof window.hyphenateEn === 'function';
+    var title = measure && el.matches(TITLE);
+    var tokens = [], units = 0, hys = [], spaces = 0, word = null;
+    function endWord() {
+      if (!word) return;
+      var w = word;
+      word = null;
+      if (w.mixed || w.text.length < MIN_WORD || !/^[a-z]+$/.test(w.text)) return;
+      window.hyphenateEn(w.text).forEach(function (k) {
+        hys.push({ ref: [w.node, w.start + k], u: w.u + k, s: spaces });
+      });
+    }
+    list.forEach(function (p) {
+      if (p.atom) { endWord(); tokens.push({ ref: [p.atom], end: [p.atom] }); return; }
+      if (p.cut) { tokens.push({ brk: true, chars: [] }); return; }
+      var node = p.text, s = node.data;
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charAt(i), last = tokens[tokens.length - 1];
+        if (hyphenate && WORD.test(c)) {
+          if (!word) word = { node: node, start: i, u: units, text: '', mixed: !p.wraps };
+          if (word.node !== node) word.mixed = true;
+          word.text += c;
+        } else if (c !== SHY) {
+          endWord();
+        }
+        if (c === ' ' || c === '\n' || c === '\t' || c === '\r') {
+          if (last && last.run) { last.chars.push([node, i]); continue; }
+          tokens.push({ run: true, brk: p.wraps, name: p.name, chars: [[node, i]], u: units++ });
+          spaces++;
+        } else if (c === NBSP) {
+          tokens.push({ brk: false, chars: [[node, i]], u: units++ });
+          spaces++;
+        } else if (c === SHY) {
+          tokens.push({ brk: p.wraps, shy: true, chars: [[node, i]], u: units });
+          spaces++;
+        } else {
+          if (!MARK.test(c)) units++;
+          if (c === '-' && title && /[^-]{3}$/.test(s.slice(0, i)) && /^[^-]{3}/.test(s.slice(i + 1))) {
+            hys.push({ ref: [node, i + 1], u: units, s: spaces, own: true });
+          }
+          if (last && last.ref && last.node === node) last.end = [node, i];
+          else tokens.push({ ref: [node, i], end: [node, i], node: node });
+        }
+      }
+    });
+    endWord();
+    // only spaces between two pieces of content count: those at either end collapse
+    var glues = [], prev = null, pending = [], first = null, lead = 0;
+    tokens.forEach(function (t) {
+      if (t.chars) { if (prev) pending.push(t); else lead++; return; }
+      if (!first) first = t.ref;
+      pending.forEach(function (g) { g.prev = prev; g.next = t.ref; glues.push(g); });
+      pending = [];
+      prev = t.end;
+    });
+    hys.forEach(function (h) { h.s -= lead; });
+    return first && { el: el, glues: glues, hys: hys, first: first, last: prev, units: units };
+  }
+
+  var range = document.createRange();
+  function rect(ref) {
+    if (ref.length === 1) return ref[0].getBoundingClientRect();
+    range.setStart(ref[0], ref[1]);
+    range.setEnd(ref[0], ref[1] + 1);
+    return range.getBoundingClientRect();
+  }
+
+  // For measuring, each space in a text node of its own, and the content
+  // between them: Safari rounds the ends of a range inside a text node to whole
+  // pixels, which is up to 2px off a line, but not those of a whole node. The
+  // spaces are the no-break ones they will be (Safari kerns letters with a
+  // plain space only). cut maps a text node to its text and its parts.
+  function slice(b, cut) {
+    var at = new Map();
+    function mark(node, i, text) {
+      if (!at.has(node)) at.set(node, {});
+      if (text !== undefined || !(i in at.get(node))) at.get(node)[i] = text;
+    }
+    b.glues.forEach(function (g) {
+      g.chars.forEach(function (ch, j) {
+        mark(ch[0], ch[1], g.brk && !g.shy ? (j ? '' : NBSP) : ch[0].data.charAt(ch[1]));
+        mark(ch[0], ch[1] + 1);
+      });
+    });
+    b.hys.forEach(function (y) { if (y.own) mark(y.ref[0], y.ref[1]); });
+    at.forEach(function (marks, node) {
+      var data = node.data, parts = [], prev = node;
+      marks[0] = marks[0];
+      Object.keys(marks).map(Number).sort(function (x, y) { return x - y; }).forEach(function (i, n, all) {
+        if (i >= data.length) return;
+        var text = marks[i] !== undefined ? marks[i] : data.slice(i, n + 1 < all.length ? all[n + 1] : data.length);
+        if (n) prev = prev.parentNode.insertBefore(document.createTextNode(text), prev.nextSibling);
+        else node.data = text;
+        parts.push({ start: i, node: prev });
+      });
+      cut.set(node, { data: data, parts: parts });
+    });
+  }
+  function part(cut, ref) {   // where [text node, index] is now
+    var c = cut.get(ref[0]);
+    if (!c) return ref;
+    for (var i = c.parts.length - 1; c.parts[i].start > ref[1]; i--);
+    return [c.parts[i].node, ref[1] - c.parts[i].start];
+  }
+  function whole(cut, ref) {  // the rect of the part (or element) a ref is in
+    if (ref.length === 1) return rect(ref);
+    range.selectNodeContents(part(cut, ref)[0]);
+    return range.getBoundingClientRect();
+  }
+
+  // The content box, in the units of getBoundingClientRect (zoomed pixels in
+  // Chrome when the page is zoomed, see pageScale): k is those per CSS pixel.
+  function frame(el) {
+    var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    var k = el.offsetWidth ? r.width / el.offsetWidth : 1;
+    var bl = parseFloat(cs.borderLeftWidth), pl = parseFloat(cs.paddingLeft), pr = parseFloat(cs.paddingRight);
+    return { k: k, left: r.left + (bl + pl) * k, width: (el.clientWidth - pl - pr) * k,
+             fs: parseFloat(cs.fontSize) * k, line: (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6) * k };
+  }
+
+  // How a line of natural width w, holding spaces of total width S and u
+  // letters, fills the width W: its adjustment ratio r, the ratios its spaces
+  // (rs) and letters (rl) take, the gap left at its end, and its badness (TeX:
+  // 100 |r|^3) and the gap's price. Null if it cannot shrink enough.
+  function fit(b, w, S, u, W) {
+    var s = W - w, le = b.fs * u;
+    if (s < 0) {
+      var Z = SPACE_SH * S + LETTER_SH * le;
+      var r = Z > 0 ? s / Z : -Infinity;
+      return r < -1 ? null : { r: r, rs: r, rl: r, gap: 0, bad: -100 * r * r * r, extra: 0 };
+    }
+    var Y = SPACE_ST * S + LETTER_ST * le;
+    if (!(Y > 0)) return { r: 0, rs: 0, rl: 0, gap: s, bad: 0, extra: GAP * Math.pow(s / b.fs, 2) };
+    r = s / Y;
+    if (b.title && r > TITLE_MAX) return { r: 0, rs: 0, rl: 0, gap: s, bad: 0, extra: 0 };
+    var rs = r, rl = r, gap = 0;
+    if (r > SPACE_MAX) {   // the spaces at their widest; the letters open further, then a gap
+      rs = SPACE_MAX;
+      rl = le > 0 ? (s - SPACE_MAX * SPACE_ST * S) / (LETTER_ST * le) : 0;
+      if (rl > LETTER_MAX || !(le > 0)) {
+        rl = le > 0 ? LETTER_MAX : 0;
+        gap = s - SPACE_MAX * SPACE_ST * S - rl * LETTER_ST * le;
+      }
+    }
+    var m = Math.max(rs, rl);
+    return { r: r, rs: rs, rl: rl, gap: gap, bad: 100 * m * m * m, extra: GAP * Math.pow(gap / b.fs, 2) };
+  }
+
+  // The breaks, by dynamic programming over the places a line may end (a
+  // breakable space, or a hyphen inside a word): a line costs (10 + badness)^2
+  // plus its penalties, so one very loose line costs more than several
+  // slightly loose ones. A last line costs nothing as long as it fits at its
+  // natural width, unless it is a lone word or a scrap.
+  function plan(b) {
+    var g = b.glues, n = g.length, W = b.width - 1.5 * b.k;   // to spare, for rounding
+    var pre = [0], brk = [0];
+    for (var i = 0; i < n; i++) {
+      pre.push(pre[i] + g[i].x1 - g[i].x0);
+      brk.push(brk[i] + (g[i].brk ? 1 : 0));
+    }
+    // ends: where the line ends (x), where the next begins (x2), the letters
+    // before each (u, u2), the spaces before each (s, s2)
+    var pts = [{ x2: b.left, u2: 0, s2: 0 }];
+    var hys = b.hys.slice(), h = 0;
+    for (i = 0; i <= n; i++) {
+      for (; h < hys.length && hys[h].s === i; h++) {
+        var y = hys[h];
+        pts.push(y.own ? { hy: y, own: true, x: y.x, x2: y.x, u: y.u, u2: y.u, s: i, s2: i }
+                       : { hy: y, x: y.x + b.hyphen, x2: y.x, u: y.u + 1, u2: y.u, s: i, s2: i });
+      }
+      if (i < n && g[i].brk) pts.push({ glue: i, name: g[i].name, x: g[i].x0, x2: g[i].x1, u: g[i].u, u2: g[i].u + 1, s: i, s2: i + 1 });
+    }
+    pts.push({ end: true, x: b.x1, u: b.units, s: n });
+    // as in TeX, the best way to reach each break is kept for each class of
+    // the line that ends there (tight, decent, loose, very loose), since a
+    // line that differs from the one before by more than a class costs CLASH
+    function cls(f) { return f.r < -0.5 ? 0 : f.r <= 0.5 ? 1 : f.r <= 1 && !f.gap ? 2 : 3; }
+    var best = [[Infinity, 0, Infinity, Infinity]], from = [[]], how = [[]];
+    for (var jj = 1; jj < pts.length; jj++) {
+      var p = pts[jj], last = !!p.end;
+      best[jj] = [Infinity, Infinity, Infinity, Infinity]; from[jj] = []; how[jj] = [];
+      for (var ii = jj - 1; ii >= 0; ii--) {
+        var a = pts[ii], w = p.x - a.x2;
+        var S = pre[p.s] - pre[a.s2], u = p.u - a.u2;
+        if (w - W > SPACE_SH * S + LETTER_SH * b.fs * u) break;   // and longer still further back
+        var f = last && w <= W ? { r: 0, rs: 0, rl: 0, gap: 0, bad: 0, extra: 0 } : fit(b, w, S, u, W);
+        if (!f || (p.hy && !p.own && f.gap > 0.5 * b.k)) continue;   // a hyphenated line is never left short
+        var extra = b.title ? TITLE_GAP * Math.pow(f.gap / W, 2) : f.extra;
+        var d = (10 + f.bad) * (10 + f.bad) + extra, c = cls(f);
+        if (p.own && f.gap > 0.5 * b.k) d += CUT_SHORT;
+        if (p.hy) d += (p.own ? COMPOUND : HYPHEN) + (a.hy ? HYPHENS : 0);
+        if (p.name) d += NAME;
+        if (last && ii > 0) {
+          if (a.hy && !a.own) d += LAST_HYPHEN;
+          if (brk[n] - brk[a.s2] === 0) d += b.title ? TITLE_LONE : LONE + (a.name ? SURNAME : 0);
+          var under = 1 - w / (SHORT * b.fs);
+          if (under > 0) d += SCRAP * under * under;
+        }
+        for (var ca = 0; ca < 4; ca++) {
+          if (best[ii][ca] === Infinity) continue;
+          var t = best[ii][ca] + d + (Math.abs(c - ca) > 1 ? CLASH : 0);
+          if (t < best[jj][c]) { best[jj][c] = t; from[jj][c] = [ii, ca]; how[jj][c] = f; }
+        }
+      }
+    }
+    var z = pts.length - 1, cz = 0;
+    for (var k = 1; k < 4; k++) if (best[z][k] < best[z][cz]) cz = k;
+    if (best[z][cz] === Infinity) return null;
+    var cut = {}, hyph = [], lines = [];
+    for (jj = z; jj > 0;) {
+      var back = from[jj][cz], e = pts[jj], s = pts[back[0]], f2 = how[jj][cz], count = e.s - s.s2;
+      lines.unshift({ r: f2.r, rs: f2.rs, rl: f2.rl, gap: f2.gap > 0.5 * b.k, cut: !!e.own, count: count, space: count > 0 ? (pre[e.s] - pre[s.s2]) / count : 0 });
+      if (e.glue !== undefined) cut[e.glue] = true;
+      if (e.hy) hyph.push(e.hy);
+      jj = back[0]; cz = back[1];
+    }
+    return { cut: cut, hyph: hyph, lines: lines };
+  }
+
+  // Set the plan: no-break spaces, soft hyphens, the text split at the breaks,
+  // each line's text in a span with its spacing. Records how to undo it.
+  function apply(b, p) {
+    var rec = { el: b.el, data: new Map(), splits: [], spans: [], brs: [] };
+    var edits = new Map();
+    function edit(node, i, text) {
+      if (!edits.has(node)) edits.set(node, {});
+      edits.get(node)[i] = text;
+    }
+    b.glues.forEach(function (g, i) {
+      if (!g.brk || p.cut[i]) return;
+      g.chars.forEach(function (ch, j) { edit(ch[0], ch[1], j ? '' : NBSP); });
+    });
+    p.hyph.forEach(function (y) { if (!y.own) edit(y.ref[0], y.ref[1], SHY + y.ref[0].data.charAt(y.ref[1])); });
+    edits.forEach(function (map, node) {
+      rec.data.set(node, node.data);
+      var s = node.data, out = '';
+      for (var i = 0; i < s.length; i++) out += i in map ? map[i] : s.charAt(i);
+      node.data = out;
+    });
+
+    // split each text node after a break (latest first, so earlier positions
+    // in the same node hold)
+    var c = collect(b.el, false), ends = new Set();
+    function splitAt(node, i) {
+      if (i < node.length) {
+        var rest = node.splitText(i);
+        rec.splits.push([node, rest]);
+        if (ends.has(node)) ends.add(rest);   // it ended a later line: now its rest does
+      }
+      ends.add(node);
+    }
+    var breaks = c.glues.filter(function (g) { return g.brk; });
+    for (var i = breaks.length - 1; i >= 0; i--) {
+      var ch = breaks[i].chars[0];
+      splitAt(ch[0], ch[1] + 1);
+    }
+    // (a compound word is in a text node of its own, which the above leaves as it is)
+    for (i = p.hyph.length - 1; i >= 0; i--) {
+      var y = p.hyph[i];
+      if (y.own) splitAt(y.ref[0], y.ref[1]);
+    }
+
+    var line = 0, fs = parseFloat(getComputedStyle(b.el).fontSize) * b.k;
+    pieces(b.el).forEach(function (piece) {
+      var L = p.lines[line], node = piece.text;
+      if (node && L && L.r) {
+        // shrinking: letters and spaces both; stretching: the letters, and the
+        // browser stretches the spaces to fill (or, on a line left short, the
+        // spaces too, as far as they go; on one a <br> cuts after a hyphen, all
+        // the way, less a hair). On top of any spacing the text already has
+        // (the Biography's tracking).
+        var ls, ws = 0;
+        if (L.r < 0) { ls = L.r * LETTER_SH; ws = L.r * SPACE_SH * L.space / fs; }
+        else { ls = L.rl * LETTER_ST; if (L.gap || L.cut) ws = L.rs * SPACE_ST * L.space / fs; }
+        if (L.cut && !L.gap && L.count) ws += b.k / L.count / fs;   // most of the 1.5px plan() spares
+        var cs = getComputedStyle(node.parentNode);
+        var span = document.createElement('span');
+        span.className = 'kp-l';
+        span.style.letterSpacing = 'calc(' + (parseFloat(cs.letterSpacing) || 0) + 'px + ' + ls.toFixed(4) + 'em)';
+        if (ws) span.style.wordSpacing = 'calc(' + (parseFloat(cs.wordSpacing) || 0) + 'px + ' + ws.toFixed(4) + 'em)';
+        node.parentNode.insertBefore(span, node);
+        span.appendChild(node);
+        rec.spans.push(span);
+      }
+      if (node && ends.has(node)) {
+        if (L && (L.gap || L.cut)) {
+          var br = document.createElement('br');
+          br.className = L.cut ? 'kp-br kp-cut' : 'kp-br';
+          node.parentNode.insertBefore(br, node.nextSibling);
+          rec.brs.push(br);
+        }
+        line++;
+      }
+    });
+    b.el.classList.add('kp');
+    return rec;
+  }
+
+  function undo(rec) {
+    rec.brs.forEach(function (br) { br.parentNode.removeChild(br); });
+    for (var i = rec.spans.length - 1; i >= 0; i--) {
+      var span = rec.spans[i];
+      while (span.firstChild) span.parentNode.insertBefore(span.firstChild, span);
+      span.parentNode.removeChild(span);
+    }
+    for (i = rec.splits.length - 1; i >= 0; i--) {
+      rec.splits[i][0].data += rec.splits[i][1].data;
+      rec.splits[i][1].parentNode.removeChild(rec.splits[i][1]);
+    }
+    rec.data.forEach(function (data, node) { node.data = data; });
+    rec.el.classList.remove('kp');
+  }
+
+  function undoAll() {
+    for (var i = done.length - 1; i >= 0; i--) undo(done[i]);
+    done = [];
+  }
+
+  // Did the browser break exactly where planned? Walk the breaks in order: the
+  // content on either side of a kept space shares a line; a break starts a new
+  // line at the left edge. A break anywhere else shows as content off its line.
+  function check(b, p) {
+    var c = collect(b.el, false);
+    if (!c) return false;
+    var f = frame(b.el), tol = f.line * 0.4, lines = 1;
+    function mid(ref) { var r = rect(ref); return (r.top + r.bottom) / 2; }
+    var y = mid(c.first);
+    for (var i = 0; i < c.glues.length; i++) {
+      var g = c.glues[i];
+      if (Math.abs(mid(g.prev) - y) > tol) return false;
+      var y2 = mid(g.next);
+      if (g.brk) {
+        if (!(y2 > y + tol) || Math.abs(rect(g.next).left - f.left) > 2 * f.k) return false;
+        y = y2;
+        lines++;
+      } else if (Math.abs(y2 - y) > tol) {
+        return false;
+      }
+    }
+    return Math.abs(mid(c.last) - y) <= tol && lines === p.lines.length;
+  }
+
+  // Set every block on the page, or with more, only those not set yet (hidden
+  // at the time: older news, papers under another tab or topic).
+  function run(more) {
+    if (!more) undoAll();
+    var blocks = [];
+    Array.prototype.forEach.call(document.querySelectorAll(SEL), function (el) {
+      if (el.classList.contains('kp') || !el.getClientRects().length) return;
+      var c = collect(el, true);
+      if (c) c.title = el.matches(TITLE);
+      if (c && c.glues.some(function (g) { return g.brk; })) blocks.push(c);
+    });
+    // measure every block set on one line, all at once (one layout), with a
+    // hyphen at its end to measure that too
+    var cut = new Map();
+    blocks.forEach(function (b) {
+      slice(b, cut);
+      b.el.classList.add('kp-measure');
+      b.probe = b.el.appendChild(document.createElement('span'));
+      b.probe.textContent = '-';
+    });
+    blocks.forEach(function (b) {
+      var f = frame(b.el);
+      b.k = f.k; b.left = f.left; b.width = f.width; b.fs = f.fs;
+      b.x1 = whole(cut, b.last).right;
+      b.hyphen = b.probe.getBoundingClientRect().width;
+      b.ok = b.glues.every(function (g) {
+        for (var i = 0; i < g.chars.length; i++) {
+          var r = whole(cut, g.chars[i]);
+          if (r.width > 0) { g.x0 = r.left; g.x1 = r.right; return true; }
+        }
+        return false;
+      });
+      b.hys.forEach(function (y) { y.x = y.own ? whole(cut, y.ref).left : rect(part(cut, y.ref)).left; });
+    });
+    blocks.forEach(function (b) {
+      b.el.removeChild(b.probe);
+      b.el.classList.remove('kp-measure');
+    });
+    cut.forEach(function (c, node) {
+      c.parts.forEach(function (p) { if (p.node !== node) p.node.parentNode.removeChild(p.node); });
+      node.data = c.data;
+    });
+
+    var set = [];
+    blocks.forEach(function (b) {
+      if (!b.ok || b.x1 - b.left <= b.width - 1.5 * b.k) return;   // one line: nothing to do
+      var p = plan(b);
+      if (p) set.push([b, p, apply(b, p)]);
+    });
+    // check (one layout), and put back any block that broke otherwise
+    set.forEach(function (s) {
+      if (check(s[0], s[1])) done.push(s[2]);
+      else undo(s[2]);
+    });
+  }
+
+  var width = '', timer = 0;
+  function key() { return document.documentElement.clientWidth + '/' + pageScale().zoom; }
+  function later() {
+    clearTimeout(timer);
+    timer = setTimeout(function () { width = key(); run(); }, 120);
+  }
+  window.addEventListener('resize', function () {
+    if (key() === width) return;   // a phone fires resize as its address bar slides
+    undoAll();
+    later();
+  });
+  // blocks that show up later (the tabs and topics hide papers, the news button
+  // opens the card): set before the browser paints them
+  if (window.MutationObserver) {
+    var shown = new MutationObserver(function () { if (width) run(true); });
+    var papers = document.querySelector('.pub-list'), news = document.querySelector('.news-card');
+    if (papers) shown.observe(papers, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+    if (news) shown.observe(news, { attributes: true, attributeFilter: ['class'] });
+  }
+  // first once the fonts are in, and again if one arrives later (a weight
+  // that was not needed at first)
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { width = key(); run(); });
+    if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', later);
+  } else {
+    later();
+  }
 })();
 
 /* Reveal on scroll: blocks that start below the fold fade up as they come into

@@ -812,15 +812,15 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   text-wrap: pretty;
 }
 
-/* The Biography paragraphs, in a white card like every other section. Wide gaps
-   at the right ends of their lines looked bad (the user): from 701px they are
-   justified, the lines long enough that the spaces hardly stretch, and wrap
-   plainly, since pretty shortens earlier lines to lengthen the last, which
-   justifying then stretches. On phones justifying opened wide gaps between
-   words, so there they stay left-aligned, and wrap pretty (the rule above):
-   plain wrapping left "Shou." and "Kuaishou." alone on a line in the card.
-   School and professor names wrap like other words (only the logo stays with
-   the first word, "Prof." with the first name). */
+/* The Biography paragraphs, in a white card like every other section. site.js
+   justifies them, with the News items, the author lists, the summaries and
+   Service, choosing
+   the line breaks itself (.kp, below). Without the script: from 701px they
+   are justified, the lines long enough that the spaces hardly stretch, and
+   wrap plainly, since pretty shortens earlier lines to lengthen the last,
+   which justifying then stretches; on phones they stay left-aligned and wrap
+   pretty (the rule above). School and professor names wrap like other words
+   (only the logo stays with the first word, "Prof." with the first name). */
 .page__content .bio-card > p {
   &:last-child {
     margin-bottom: 0;
@@ -833,6 +833,34 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     text-wrap: wrap;
     letter-spacing: -.015em;
   }
+}
+
+/* Justified, with the line breaks site.js chooses for the whole block ("Justified
+   text" there): .kp once they are set; .kp-measure for the moment it sets the
+   block on one line to measure it. Without the script, the rules above hold. */
+.page__content .kp {
+  text-align: justify !important;
+  text-wrap: wrap !important;
+
+  /* site.js may end a line inside an author's name (not the user's own), and
+     has made every other space in it unbreakable */
+  .au {
+    white-space: normal;
+  }
+
+  .au u {
+    white-space: nowrap;
+  }
+}
+
+.kp-measure,
+.kp-measure * {
+  white-space: nowrap !important;
+}
+
+.kp-measure {
+  text-align: left !important;
+  font-variant-ligatures: none;   /* as once the letters are spaced */
 }
 
 /* ---------- Cards ---------- */
@@ -1048,7 +1076,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   font-weight: 700;
   letter-spacing: normal;
   text-transform: none;
-  text-wrap: balance;   /* two lines of about equal length, like the titles in the list */
+  text-wrap: balance;   /* only until site.js sets it (.kp), like the titles in the list */
   transition: color .2s ease;
 }
 
@@ -1095,7 +1123,8 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
 }
 
 /* one author's name, or a hyphenated word in a title or news item (site.js
-   wraps them), never broken over two lines */
+   wraps them), not broken over two lines, except a name in a justified author
+   list (.kp, above) */
 .au,
 .nobr {
   white-space: nowrap;
@@ -1254,7 +1283,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   li {
     position: relative;
     margin: 0;
-    padding: 10px 0 10px 104px;
+    padding: 10px 0 10px 80px;
     font-size: var(--fs-md);
     line-height: 1.55;
     animation: pub-in .35s ease both;
@@ -1268,8 +1297,9 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
       text-wrap: pretty;
     }
 
-    /* a title that wraps does so in two lines of about equal length: with
-       its hyphenated words unbreakable, pretty still left "Models" alone */
+    /* site.js sets the titles (.kp, above), filling the first line first.
+       Without it, lines of about equal length: with its hyphenated words
+       unbreakable, pretty still left "Models" alone */
     > strong {
       text-wrap: balance;
     }
@@ -1290,7 +1320,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
       position: absolute;
       top: 0;
       bottom: 0;
-      left: 84px;
+      left: 62px;
       width: 1px;
       background: var(--card-b);
     }
@@ -1300,7 +1330,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
       content: "";
       position: absolute;
       top: 19px;
-      left: 80px;
+      left: 58px;
       width: 9px;
       height: 9px;
       border: 2px solid var(--rule);
@@ -1376,7 +1406,7 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   position: absolute;
   top: 10px;
   left: 0;
-  width: 64px;
+  width: 46px;
   color: var(--heading);
   font-size: var(--fs-lg);
   font-weight: 700;
@@ -1832,8 +1862,11 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   .news-card li {
     padding: 5px 0;
 
+    /* inline-block: when the item is justified, the space inside the date
+       does not stretch */
     > code:first-child {
       position: static;
+      display: inline-block;
       margin-right: 4px;
     }
   }
