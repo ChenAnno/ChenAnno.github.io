@@ -1405,8 +1405,9 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   display: none;
   position: absolute;
   top: 10px;
-  left: 0;
-  width: 46px;
+  left: -2px;
+  width: 48px;           /* four digits are 47px */
+  white-space: nowrap;
   color: var(--heading);
   font-size: var(--fs-lg);
   font-weight: 700;
