@@ -758,12 +758,8 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
     text-transform: uppercase;
   }
 
-  /* Only Biography keeps a heavy rule under its title; the other sections
-     are grouped by their cards. */
   > h1:first-of-type {
     margin-top: 6px;
-    padding-bottom: 8px;
-    border-bottom: 3px solid var(--accent);
   }
 
   h2 {
@@ -816,19 +812,26 @@ $main-gap: unquote("clamp(48px, calc((100% - 148px - clamp(872px, calc(872px + (
   text-wrap: pretty;
 }
 
-/* The Biography paragraphs (the only plain paragraphs of the page). Wide gaps
+/* The Biography paragraphs, in a white card like every other section. Wide gaps
    at the right ends of their lines looked bad (the user): from 701px they are
-   justified, the lines long enough that the spaces hardly stretch. On phones
-   justifying opened wide gaps between words, so there they stay left-aligned.
-   They wrap plainly, without pretty, which shortens earlier lines to lengthen
-   the last: that left exactly such gaps, or stretched spaces once justified.
+   justified, the lines long enough that the spaces hardly stretch, and wrap
+   plainly, since pretty shortens earlier lines to lengthen the last, which
+   justifying then stretches. On phones justifying opened wide gaps between
+   words, so there they stay left-aligned, and wrap pretty (the rule above):
+   plain wrapping left "Shou." and "Kuaishou." alone on a line in the card.
    School and professor names wrap like other words (only the logo stays with
    the first word, "Prof." with the first name). */
-.page__content > p {
-  text-wrap: wrap;
+.page__content .bio-card > p {
+  &:last-child {
+    margin-bottom: 0;
+  }
 
+  /* the tracking is too slight to see, but it keeps the Peking University line
+     whole in the 826px the card leaves (it needs 841px untracked) */
   @media (min-width: 701px) {
     text-align: justify;
+    text-wrap: wrap;
+    letter-spacing: -.015em;
   }
 }
 
