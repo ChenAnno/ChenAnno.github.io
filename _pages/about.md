@@ -21,7 +21,7 @@ redirect_from:
 
 <div class="info-card bio-card" markdown="1">
 
-I am currently a second-year Ph.D. student at the [Show Lab](https://sites.google.com/view/showlab/home), **<span style="color: #E67C46;"><span class="nobr"><img class="inline-logo" src="images/logo-nus.png" alt="">National</span> University of Singapore</span>**, advised by [Prof.&nbsp;Mike Zheng Shou](https://scholar.google.com/citations?user=h1-3lSoAAAAJ&hl=zh-CN).
+I am currently a second-year Ph.D. candidate at the [Show Lab](https://sites.google.com/view/showlab/home), **<span style="color: #E67C46;"><span class="nobr"><img class="inline-logo" src="images/logo-nus.png" alt="">National</span> University of Singapore</span>**, advised by [Prof.&nbsp;Mike Zheng Shou](https://scholar.google.com/citations?user=h1-3lSoAAAAJ&hl=zh-CN).
 
 I obtained my Master of Science degree from the [AAIS](http://www.aais.pku.edu.cn/) at **<span style="color: #A62B24;"><span class="nobr"><img class="inline-logo" src="images/logo-pku.png" alt="">Peking</span> University</span>**, advised by [Prof.&nbsp;Yuxin Peng](http://39.108.48.32/mipl/pengyuxin/). 
 
